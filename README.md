@@ -1,6 +1,8 @@
 # stepwise
 
-一套给 AI agent 省 token 的指令规则和测费脚本。
+一套给 AI agent 省 token 的指令规则与对照测量台。
+
+> 2026-12-15：旧的 `tools/` 历史账单脚本已退役，日常看上下文构成与花费请用 DSH 插件 [dsh-context](https://github.com/bowenliang123/dsh-context)；本仓库保留可复用的规则与可复跑的对照测量台。
 
 前阵子我统计了自己 142 个真实 agent 会话的账单，发现最费钱的其实不是模型话多。可见回答只占输出 token 的 5–10%，真正把账单拉高的是**工具调用步数**：每多走一步，就要把整段上下文按缓存价重读一遍，再做一次完整推理。把 10 次分散读写合并成 1 个脚本、把长文档改成一次写完，比让模型"回答简短一点"省得多。
 
@@ -13,7 +15,7 @@
 | [RULES-quick.md](RULES-quick.md) | 10 条精简规则 | 直接复制进 `AGENTS.md` 或 system prompt |
 | [RULES.md](RULES.md) | 完整版（15 条规则 + 4 条避坑项，附实测数据） | 想看每条规则的依据时翻 |
 | [SETUP.md](SETUP.md) | 输入端清理清单 | 交给 agent 照着精简一次环境配置（带确认与回滚） |
-| [bench/](bench/) | 6 配置 × 5 任务的测费脚本 | 想自己复测时跑（需 DSH） |
+| [bench/](bench/) | 6 配置 × 5 任务的对照测量台 | 想自己复测时跑（需 DSH） |
 
 ## 直接上手
 
@@ -61,9 +63,9 @@ Agent 每执行一步，系统提示、工具定义、常驻技能、`AGENTS.md`
 - **删掉整个子代理 / workflow 工具组**：在四类任务上合计几乎没省钱（问答 −26%、文档 +36%、批量统计 0%、长任务 −13%）。
 - **只压最终回复长度**：把回答字数砍半，多步任务的总花费只降了个位数。
 
-## 复测脚本与历史账单统计（DSH 专用）
+## 对照测量台与日常观察（DSH 专用）
 
-如果你也在用 DSH，可以跑一遍测量台，或者直接扫自己的本地历史会话：
+如果你也在用 DSH，可以跑一遍对照测量台：
 
 ```bash
 git clone https://github.com/HbS66-pro/stepwise && cd stepwise
@@ -75,13 +77,9 @@ node bench/report.mjs                               # 输出净额对照表
 
 `bench/` 已经处理了几个容易影响结果的变量（工作目录变化导致前缀缓存失效、冷热缓存单价差 50 倍、各配置需要单独预热），细节见 [bench/README.md](bench/README.md)。
 
-只想看自己过去花在哪、不想跑对照实验的话，直接运行 `tools/` 下的只读脚本：
+日常看自己过去花在哪、上下文怎么涨的，用 DSH 插件 [dsh-context](https://github.com/bowenliang123/dsh-context)：在 DSH 的 Add plugin 搜索 `dsh-context` 安装。跨会话的 **Context Insights** 看 Token/成本/缓存命中，会话里的 **Context** 标签页看上下文组成、逐请求时间线、文件活动与命令执行。
 
-```bash
-DSH_HOME=~/.dsh node tools/output-report.mjs   # 输出 / 缓存重读 / 未命中三项占比
-DSH_HOME=~/.dsh node tools/fixed-tax.mjs       # 每步固定前缀开销
-DSH_HOME=~/.dsh node tools/session-stats.mjs   # 落盘、重写和工具返回体量统计
-```
+原来的 `tools/` 历史账单脚本已退役（2026-12-15，见 [tools/README.md](tools/README.md)），不再在这里列用法；需要看实现或早期口径可翻该目录。
 
 ## 数据边界与局限
 
@@ -89,7 +87,7 @@ DSH_HOME=~/.dsh node tools/session-stats.mjs   # 落盘、重写和工具返回�
 - **样本量不大**：每格 1–7 次，其中长任务样本只有 2 次，所以只报中位数和范围，不报均值。
 - **未覆盖场景**：超过 200 步的超长会话、多 agent 协作以及纯英文任务还没有测。
 - **计价口径**：按闲时单价换算（cacheHit 0.003 / cacheMiss 0.15 / output 0.6 美元每百万 token）；峰时整体翻倍，各项占比不变。
-- **脚本依赖**：`bench/` 和 `tools/` 依赖 DSH 的日志格式；`RULES-quick.md`、`RULES.md` 和 `SETUP.md` 任何 agent 都能直接用。
+- **脚本依赖**：`bench/` 依赖 DSH 的日志格式；`RULES-quick.md`、`RULES.md` 和 `SETUP.md` 任何 agent 都能直接用（在 DSH 里做输入端盘点时配合 `dsh-context` 看 Token 构成）。
 
 ## 目录结构
 
@@ -98,7 +96,7 @@ RULES-quick.md   10 条精简规则，直接复制使用
 RULES.md         完整规则、避坑项与实测依据
 SETUP.md         输入端一次性清理说明（可交给 AI 执行）
 bench/           对照测量台（setup / run / report、配置与任务集）
-tools/           DSH 本地历史会话只读统计脚本
+tools/           已退役的旧版历史会话统计脚本（由 dsh-context 取代）
 docs/            早期立项与路线记录
 data/            统计口径说明（不含真实会话日志）
 assets/          README 用到的两张 SVG 图
@@ -119,7 +117,7 @@ This repo collects:
 - [RULES-quick.md](RULES-quick.md): 10 rules you can paste directly into `AGENTS.md` or a system prompt (no install required).
 - [RULES.md](RULES.md): the full rule set plus 4 practices that did not help in testing, with measured numbers.
 - [SETUP.md](SETUP.md): a one-time context/input cleanup checklist an agent can run for you.
-- [bench/](bench/) and [tools/](tools/): benchmark and log-analysis scripts for DSH.
+- [bench/](bench/): the benchmark harness for DSH. The old `tools/` log-analysis scripts are retired (2026-12-15); for day-to-day context and cost observation, use the [dsh-context](https://github.com/bowenliang123/dsh-context) DSH plugin instead.
 
 Across 5 task types (25 benchmark cells, 1–7 runs per cell), adding the rules alone reduced median aggregate cost by **43%** (from −85% on Q&A to −22% on 20-file batch stats). The biggest gains come from batching file/shell work into single calls, writing long documents in one pass, and avoiding repeated re-reads or rewrites.
 

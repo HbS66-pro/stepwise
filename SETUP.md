@@ -1,6 +1,8 @@
 # SETUP.md — 一次性改造书（输入端）
 
 > 这份文件是给 **AI** 读的。你要在用户机器上做一次"输入侧改造"，把每步都在重发的东西理清楚，把每次都要重新探查的东西沉淀成档案。
+>
+> 2026-12-15：`tools/` 旧统计脚本已退役；下文的盘点与验收改用 DSH 插件 [dsh-context](https://github.com/bowenliang123/dsh-context) 的 **Token Stats**。
 
 ## 四条铁律
 
@@ -25,9 +27,7 @@
 
 ## 1. 第 0 步：盘点（只读）
 
-```bash
-DSH_HOME=<用户的 dsh home> node tools/fixed-tax.mjs
-```
+装 DSH 插件 `dsh-context`，打开待盘点的会话 → **Context** 标签页 → **Token Stats**，记下「系统提示词」与「工具定义」两项——这两项之和就是每步固定税。
 
 再手工盘点四样，记下数字：
 
@@ -62,7 +62,7 @@ DSH_HOME=<用户的 dsh home> node tools/fixed-tax.mjs
 
 - **依据**：每个工具的 schema 每步重发。实测 30 个工具的 MCP 服务器约 6,423 token/步。
 - **做法**：把低频服务器的 `- insert:` 块整段注释掉，保留在旁边，写清恢复方式。
-- **验收**：`fixed-tax.mjs` 的 tools 中位数下降；跑 2 个固定任务，步数不上升。
+- **验收**：`dsh-context` 的 Token Stats 里工具定义 token 下降；跑 2 个固定任务，步数不上升。
 - **回滚**：恢复 patch 备份。
 
 ### 2.2 技能分三层（不是两层）
@@ -122,7 +122,7 @@ node bench/run.mjs --configs c0,cur --tasks t1,t2 --runs 2
 node bench/report.mjs
 ```
 
-三个数一起看：**固定税**（`fixed-tax.mjs`）、**步数**、**费用**。
+三个数一起看：**固定税**（`dsh-context` 的 Token Stats 里「系统提示词 + 工具定义」）、**步数**、**费用**。
 
 判定：
 - 固定税降了、步数不涨 → 通过。
@@ -146,4 +146,3 @@ node bench/report.mjs
 - **不要为了省 token 删工具**：删掉整个 delegation 组，四类任务合计约 0 收益（问答 −26%、文档 +36%、批量 0%、长任务 −13%）。
 - **不要改 compaction 阈值**、不要做有损压缩、不要动模型路由。
 - **不要把规则塞进工具描述**：那条每步重发，改起来生效慢还占税。
-

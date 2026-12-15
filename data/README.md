@@ -23,8 +23,4 @@
 | 费用 | $9.37 | $32.17 | $41.54 |
 | 费用占比（输出/重读/未命中） | 45% / 36% / 19% | 43% / 32% / 25% | 44% / 34% / 22% |
 
-复算脚本在 `tools/`，把 `DSH_HOME` 指到自己的 home 即可：
-
-```bash
-DSH_HOME=/path/to/.dsh node tools/output-report.mjs
-```
+这些数字是 2026-11-01 的早期快照。当时的复算脚本已退役，见 [tools/README.md](../tools/README.md)。现在看自己当前或历史会话的花费与上下文构成，请用 DSH 插件 [dsh-context](https://github.com/bowenliang123/dsh-context)（跨会话的 Context Insights 与单会话的 Context 标签页）。本目录仅保留早期统计口径说明，不再提供公开快照。
